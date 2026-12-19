@@ -112,6 +112,23 @@ node server.js            # 打开 http://localhost:3000
 4. Deploy，拿到 `xxx.vercel.app`
 5. Settings → Domains 绑定域名，按提示到域名解析平台添加 **CNAME** 与 **TXT** 记录
 
+### 本项目线上环境（已部署）
+
+| 项目 | 值 |
+| --- | --- |
+| GitHub 仓库 | https://github.com/zhaoqianying-hub/notes-kb |
+| Vercel 生产域名 | https://notes-kb-nine.vercel.app |
+| 自定义域名 | https://zhaoqianying36.rangzijigenghao.online |
+| 函数区域 | Singapore `sin1`（与 Supabase 同区，降低延迟） |
+| Supabase 项目 | `hvumqnyljcqvssqhdypo`（ap-southeast-1） |
+
+绑定自定义域名时在 `rangzijigenghao.online` 的解析后台添加：
+
+| 类型 | 主机记录 | 记录值 |
+| --- | --- | --- |
+| CNAME | `zhaoqianying36` | `595ecde11f3576f3.vercel-dns-017.com.` |
+| TXT | `_vercel` | `vc-domain-verify=zhaoqianying36.rangzijigenghao.online,22d3fa1f6e5aa72ca1ef` |
+
 ## 八、常见问题
 
 | 现象 | 原因 / 处理 |
