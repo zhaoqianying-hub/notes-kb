@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>墨记 · 个人笔记知识库</title>
+<meta name="description" content="墨记 —— 一个用 Node.js + Supabase 打造的个人笔记知识库：Markdown 写作、标签体系、全文搜索、AI 摘要。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232b4a44'/%3E%3Cpath d='M20 46V18h6l6 14 6-14h6v28h-5V27l-6 13h-2l-6-13v19z' fill='%23f6f4ef'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+<!-- ================= 启动 / 异常提示 ================= -->
+<div class="boot" id="bootView">
+  <div class="boot-card">
+    <div class="brand-mark">墨</div>
+    <p id="bootText">正在加载…</p>
+  </div>
+</div>
+
+<!-- ================= 登录 / 注册 ================= -->
+<div class="auth" id="authView" hidden>
+  <section class="auth-art">
+    <div class="auth-art-inner">
+      <div class="brand-line">
+        <span class="brand-mark small">墨</span>
+        <span class="brand-name">墨记</span>
+      </div>
+      <h1>把读过的、想过的，<br />收进自己的知识库。</h1>
+      <p class="art-desc">Markdown 写作 · 标签体系 · 全文搜索 · AI 摘要</p>
+      <ul class="art-points">
+        <li><b>私密</b>　每条笔记只属于你，数据库行级权限隔离</li>
+        <li><b>云端</b>　换一台设备打开，内容仍然在</li>
+        <li><b>可检索</b>　标题、正文、标签一次搜到底</li>
+      </ul>
+      <p class="art-foot">Node.js · Supabase · Vercel</p>
+    </div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-form-wrap">
+      <h2 id="authTitle">登录</h2>
+      <p class="auth-sub" id="authSub">继续整理你的笔记</p>
+
+      <div class="seg" role="tablist">
+        <button class="seg-btn is-active" data-auth-tab="signin" type="button">登录</button>
+        <button class="seg-btn" data-auth-tab="signup" type="button">注册</button>
+      </div>
+
+      <form id="authForm" autocomplete="on">
+        <label class="field">
+          <span>邮箱</span>
+          <input id="authEmail" type="email" name="email" placeholder="you@example.com" required autocomplete="email" />
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input id="authPassword" type="password" name="password" placeholder="至少 6 位" required minlength="6" autocomplete="current-password" />
+        </label>
+        <button class="btn btn-primary btn-block" id="authSubmit" type="submit">登录</button>
+        <p class="form-msg" id="authMsg" role="alert"></p>
+      </form>
+
+      <p class="auth-tip">首次使用请先「注册」，邮箱 + 密码即可，无需验证邮件。</p>
+    </div>
+  </section>
+</div>
+
+<!-- ================= 主应用 ================= -->
+<div class="app" id="appView" hidden>
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <div class="brand-line">
+        <span class="brand-mark small">墨</span>
+        <span class="brand-name">墨记</span>
+      </div>
+      <button class="btn btn-primary btn-new" id="btnNew" type="button">
+        <span class="plus">＋</span> 新建笔记
+      </button>
+    </div>
+
+    <nav class="nav" id="navList">
+      <button class="nav-item is-active" data-view="all" type="button">
+        <span class="nav-icon">▤</span><span class="nav-label">全部笔记</span><span class="nav-count" id="countAll">0</span>
+      </button>
+      <button class="nav-item" data-view="pinned" type="button">
+        <span class="nav-icon">★</span><span class="nav-label">置顶</span><span class="nav-count" id="countPinned">0</span>
+      </button>
+      <button class="nav-item" data-view="favorite" type="button">
+        <span class="nav-icon">♥</span><span class="nav-label">收藏</span><span class="nav-count" id="countFav">0</span>
+      </button>
+    </nav>
+
+    <div class="tags-block">
+      <div class="block-title">
+        <span>标签</span>
+        <span class="muted" id="tagTotal">0</span>
+      </div>
+      <div class="tag-cloud" id="tagCloud">
+        <p class="muted small">还没有标签</p>
+      </div>
+    </div>
+
+    <div class="sidebar-foot">
+      <div class="stats-mini" id="statsMini"></div>
+      <div class="user-row">
+        <span class="avatar" id="userAvatar">我</span>
+        <span class="user-email" id="userEmail">—</span>
+        <button class="icon-btn" id="btnLogout" title="退出登录" type="button">⏻</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 列表 -->
+  <section class="list" id="listPanel">
+    <header class="list-head">
+      <div class="list-title-row">
+        <button class="icon-btn only-mobile" id="btnDrawer" title="菜单" type="button">☰</button>
+        <h2 id="listTitle">全部笔记</h2>
+        <span class="list-count" id="listCount">0</span>
+      </div>
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+        <input id="searchInput" type="search" placeholder="搜索标题、正文、标签…（Ctrl K）" autocomplete="off" />
+        <button class="icon-btn" id="btnClearSearch" title="清除" type="button" hidden>✕</button>
+      </div>
+      <div class="filter-row" id="filterRow" hidden>
+        <span class="filter-chip" id="filterChip"></span>
+        <button class="link-btn" id="btnClearFilter" type="button">清除筛选</button>
+      </div>
+    </header>
+
+    <div class="note-list" id="noteList"></div>
+  </section>
+
+  <!-- 编辑 / 阅读区 -->
+  <main class="workspace" id="workspace">
+    <div class="empty" id="emptyState">
+      <div class="empty-mark">墨</div>
+      <h3>开始记录</h3>
+      <p>从左侧选择一篇笔记，或者新建一篇。</p>
+      <button class="btn btn-ghost" id="btnNewEmpty" type="button">＋ 新建笔记</button>
+      <p class="empty-hint">支持 Markdown：# 标题、**加粗**、- 列表、&gt; 引用、``` 代码块</p>
+    </div>
+
+    <article class="editor" id="editorView" hidden>
+      <header class="editor-head">
+        <button class="icon-btn only-mobile" id="btnBack" title="返回列表" type="button">‹</button>
+        <input class="title-input" id="noteTitle" placeholder="无标题笔记" maxlength="120" />
+        <div class="editor-actions">
+          <button class="icon-btn star" id="btnPin" title="置顶" type="button">★</button>
+          <button class="icon-btn heart" id="btnFav" title="收藏" type="button">♥</button>
+          <button class="icon-btn" id="btnDelete" title="删除" type="button">🗑</button>
+        </div>
+      </header>
+
+      <div class="editor-tagbar">
+        <div class="chips" id="tagChips"></div>
+        <input class="tag-input" id="tagInput" placeholder="添加标签，回车确认" maxlength="20" />
+      </div>
+
+      <div class="editor-toolbar">
+        <div class="seg seg-sm">
+          <button class="seg-btn is-active" data-mode="edit" type="button">编辑</button>
+          <button class="seg-btn" data-mode="preview" type="button">预览</button>
+        </div>
+        <div class="toolbar-right">
+          <span class="save-state" id="saveState">已保存</span>
+          <button class="btn btn-ghost btn-sm" id="btnAi" type="button" hidden>✦ AI 摘要</button>
+        </div>
+      </div>
+
+      <div class="ai-panel" id="aiPanel" hidden>
+        <div class="ai-head">
+          <span>✦ AI 摘要</span>
+          <button class="icon-btn" id="btnAiClose" type="button">✕</button>
+        </div>
+        <p class="ai-text" id="aiText"></p>
+        <div class="ai-tags" id="aiTags"></div>
+      </div>
+
+      <div class="editor-body">
+        <textarea id="noteContent" class="content-input" placeholder="在这里写下你的思考…&#10;&#10;支持 Markdown 语法。"></textarea>
+        <div id="previewPane" class="markdown-body" hidden></div>
+      </div>
+
+      <footer class="editor-foot">
+        <span id="wordCount">0 字</span>
+        <span class="dot">·</span>
+        <span id="updatedAt">—</span>
+      </footer>
+    </article>
+  </main>
+
+  <div class="drawer-mask" id="drawerMask" hidden></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/vendor/marked.min.js"></script>
+<script src="/vendor/purify.min.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
